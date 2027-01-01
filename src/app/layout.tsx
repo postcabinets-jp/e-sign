@@ -13,13 +13,12 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'e-sign — エンベロープ無制限の電子署名SaaS',
-  description: 'DocuSignの代替。エンベロープ無制限・自己ホスト可能なオープンソース電子署名SaaS。',
+  title: "E-Sign | POSTCABINETS",
+  description: "Prepare documents, add signers, and collect signatures by link. 文書に署名者を割り当て、リンクから署名を集める電子署名アプリです。",
   openGraph: {
-    title: 'e-sign — エンベロープ無制限の電子署名SaaS',
-    description: 'DocuSignの代替。エンベロープ無制限・自己ホスト可能なOSS電子署名。',
-    url: 'https://e-sign.vercel.app',
-    siteName: 'e-sign',
+    title: "E-Sign",
+    description: "Prepare documents, add signers, and collect signatures by link. 文書に署名者を割り当て、リンクから署名を集める電子署名アプリです。",
+    type: "website",
   },
 }
 

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import cover from "../../docs/cover.png";
@@ -60,11 +59,6 @@ const features = [
     ]
   }
 ];
-
-export const metadata: Metadata = {
-  title: "E-Sign | POSTCABINETS",
-  description: "Prepare documents, add signers, and collect signatures by link. 文書に署名者を割り当て、リンクから署名を集める電子署名アプリです。",
-};
 
 export default function Home() {
   return (
