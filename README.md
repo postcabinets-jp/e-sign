@@ -1,127 +1,118 @@
-# e-sign
+<p align="center"><img src="docs/cover.png" alt="E-Sign: Prepare documents, add signers, and collect signatures by link." width="100%"></p>
 
-**エンベロープ無制限・自己ホスト可能な電子署名SaaS**
+# E-Sign
 
-DocuSignの代替OSSです。送信数上限なし・超過課金なし・自動更新トラップなし。
+**Prepare documents, add signers, and collect signatures by link.** Open-source, self-hosted alternative to DocuSign.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/postcabinets-jp/e-sign&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,SUPABASE_SERVICE_ROLE_KEY&envDescription=Supabase%20connection%20credentials&project-name=e-sign&repository-name=e-sign)
+文書に署名者を割り当て、リンクから署名を集める電子署名アプリです。DocuSignの代わりに、自分の環境で動かせるオープンソースです。
 
----
+[![CI](https://github.com/postcabinets-jp/e-sign/actions/workflows/ci.yml/badge.svg)](https://github.com/postcabinets-jp/e-sign/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-111111)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-111111?logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-111111?logo=nextdotjs&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-111111?logo=supabase&logoColor=white)
 
-## なぜe-signを作ったか
+[English](#english) · [日本語](#日本語)
 
-DocuSign Standardは$25/user/月、エンベロープ上限100通/年（超過は$3〜8/通）。20人チームで年間$15,000超。しかも15〜20%の自動値上げつき。
+## English
 
-e-signはこの問題を根本から解決します。**エンベロープ無制限・全プランで送信数上限なし。**
+> **Early stage.** This app has not had a security review. Try it, fork it, and build on it, but don't store real customer data in it yet.
 
-## 機能
+### What it does
 
-- **PDF署名フォームビルダー** — ドラッグ&ドロップで署名・テキスト・日付・チェックボックスなど8種のフィールドを配置
-- **複数署名者ワークフロー** — 順次/並列どちらも設定可能。役割ベースのフィールド割り当て
-- **エンベロープ無制限** — 月/年の送信上限なし（全プラン共通）
-- **再利用テンプレート** — NDA・雇用契約書などをチーム内で共有
-- **完全な監査証跡** — 署名者IP・タイムスタンプ・PDFハッシュを記録。ESIGN/UETA/eIDAS準拠
-- **REST API & Webhook** — 全エンドポイント公開。署名完了・辞退イベントをWebhookで通知
-- **埋め込み署名** — iframeやReact SDKで自社プロダクトに統合
-- **セルフホスト対応** — Docker Composeで1コマンド起動
-- **モバイル最適化** — スマートフォンでの指書き署名に対応
+- **Envelopes** — create and void envelopes
+- **Signers** — add and remove signers
+- **Signing** — signers open a personal link and submit their signature
+- **Decline** — record a signer’s refusal
+- **Templates** — create and update templates
 
-## クイックスタート
+### Not built yet
 
-### Vercelへデプロイ（推奨）
+- **Invitation emails** — sending an envelope only changes its status, so you share the signing link yourself
 
-1. 上の「Deploy with Vercel」ボタンをクリック
-2. Supabaseのプロジェクトを作成して環境変数を入力
-3. `supabase/migrations/` のSQLをSupabaseのSQL Editorで実行
+### Run it locally
 
-### セルフホスト（Docker）
+You need Node.js 22 and a [Supabase](https://supabase.com) project.
 
-```bash
-git clone https://github.com/postcabinets-jp/e-sign
-cd e-sign
-cp .env.example .env
-# .envにSupabase接続情報を記入
-docker compose up
-# → http://localhost:3000
-```
+1. Clone and install.
 
-### ローカル開発
+   ```bash
+   git clone https://github.com/postcabinets-jp/e-sign.git
+   cd e-sign
+   npm install
+   ```
 
-```bash
-git clone https://github.com/postcabinets-jp/e-sign
-cd e-sign
-npm install
-cp .env.example .env.local
-# .env.localにSupabase接続情報を記入
-npm run dev
-```
+2. Run the migration in the Supabase SQL editor.
 
-## 環境変数
+   - `supabase/migrations/20260701000000_initial_schema.sql`
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+3. Create `.env.local`.
 
-# オプション
-RESEND_API_KEY=re_your_resend_key
-EMAIL_FROM=noreply@yourdomain.com
-GOOGLE_CLIENT_ID=your-google-client-id
-GOOGLE_CLIENT_SECRET=your-google-client-secret
-```
+   ```bash
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
-## データベースセットアップ
+   # optional / 任意
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
+   ```
 
-Supabaseプロジェクトを作成し、`supabase/migrations/20260701000000_initial_schema.sql` をSQL Editorで実行してください。
+4. Start the app and open http://localhost:3000.
 
-```bash
-# Supabase CLIを使う場合
-supabase db push
-```
+   ```bash
+   npm run dev
+   ```
 
-## 画面構成
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpostcabinets-jp%2Fe-sign&env=NEXT_PUBLIC_SUPABASE_ANON_KEY,NEXT_PUBLIC_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY&project-name=e-sign)
 
-| パス | 内容 |
-|---|---|
-| `/` | ランディングページ |
-| `/login` | ログイン（メール/Google） |
-| `/register` | 新規登録（組織名・プラン選択） |
-| `/dashboard` | エンベロープ一覧 |
-| `/dashboard/new` | 新規エンベロープ作成 |
-| `/dashboard/envelopes/[id]` | エンベロープ詳細・監査証跡 |
-| `/dashboard/templates` | テンプレート一覧 |
-| `/dashboard/settings` | 組織設定 |
-| `/sign/[token]` | 署名者向け署名画面（認証不要） |
-| `/verify/[envelopeId]` | 署名検証ページ（公開） |
+### Stack and tests
 
-## 技術スタック
+Next.js 16 · React 19 · TypeScript 5 · Supabase · Tailwind CSS 4 · Zod 4 · Vitest 4 · pdf-lib 1
 
-| レイヤー | 技術 |
-|---|---|
-| フレームワーク | Next.js 15 (App Router, TypeScript strict) |
-| スタイリング | Tailwind CSS v4 + shadcn/ui |
-| データベース | Supabase (PostgreSQL + RLS) |
-| ストレージ | Supabase Storage |
-| 認証 | Supabase Auth (メール/Google OAuth) |
-| メール | Resend (オプション) |
-| デプロイ | Vercel (cloud) / Docker Compose (self-host) |
+`npm test` runs unit tests for input validation. There are no end-to-end tests yet.
 
-## DocuSignとの比較
+## 日本語
 
-| | **e-sign** | DocuSign Standard |
-|---|---|---|
-| 月額 | 無料（self-host）/ $9〜(cloud) | $25/user/月 |
-| エンベロープ | **無制限** | 100通/年（超過$3〜8/通） |
-| テンプレート | 無制限 | 5つまで |
-| API・Webhook | フル公開 | 有料プランのみ |
-| 自己ホスト | ✅ | ❌ |
-| オープンソース | ✅ MIT | ❌ |
+> **開発の初期段階です。** セキュリティの専門的な確認は受けていません。試用や改造は自由ですが、実際の顧客データはまだ入れないでください。
 
-## ライセンス
+### できること
 
-MIT License
+- **文書**: 署名文書の作成と無効化
+- **署名者**: 署名者の追加と削除
+- **署名**: 署名者が専用のリンクを開いて署名
+- **署名辞退**: 署名者の辞退を記録
+- **テンプレート**: テンプレートを作成・更新
+
+### まだできないこと
+
+- **招待メール**: 送信しても状態が変わるだけなので、署名用のリンクは自分で相手に渡します
+
+### 手元で動かす
+
+Node.js 22と[Supabase](https://supabase.com)のプロジェクトが必要です。
+
+1. コードを取得して、必要なパッケージを入れます。
+
+   ```bash
+   git clone https://github.com/postcabinets-jp/e-sign.git
+   cd e-sign
+   npm install
+   ```
+
+2. SupabaseのSQLエディタで、次のファイルを実行します。
+
+   - `supabase/migrations/20260701000000_initial_schema.sql`
+
+3. 上の英語の手順3と同じ内容で`.env.local`を作ります。
+
+4. `npm run dev`で起動し、http://localhost:3000 を開きます。
+
+`npm test`で入力チェックの単体テストが動きます。画面を通したテストはまだありません。
+
+## License
+
+[MIT](LICENSE)
 
 ---
 
-Built by [POST CABINETS](https://postcabinets.co.jp) — Webマーケティング支援
+Built by [POSTCABINETS](https://post-cabinets.com) in Osaka, Japan. More projects: [github.com/postcabinets-jp](https://github.com/postcabinets-jp)

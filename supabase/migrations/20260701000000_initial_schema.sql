@@ -59,20 +59,6 @@ CREATE TABLE organizations (
 
 ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Members can read own org"
-  ON organizations FOR SELECT
-  USING (id IN (
-    SELECT organization_id FROM organization_members
-    WHERE user_id = auth.uid()
-  ));
-
-CREATE POLICY "Owners can update org"
-  ON organizations FOR UPDATE
-  USING (id IN (
-    SELECT organization_id FROM organization_members
-    WHERE user_id = auth.uid() AND role = 'owner'
-  ));
-
 -- ============================================================
 -- ORGANIZATION MEMBERS
 -- ============================================================
@@ -88,19 +74,33 @@ CREATE TABLE organization_members (
 
 ALTER TABLE organization_members ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Members can read own memberships"
-  ON organization_members FOR SELECT
-  USING (user_id = auth.uid() OR organization_id IN (
+CREATE POLICY "Members can read own org"
+  ON organizations FOR SELECT
+  USING (id IN (
     SELECT organization_id FROM organization_members
-    WHERE user_id = auth.uid() AND role IN ('owner', 'admin')
+    WHERE user_id = auth.uid()
   ));
 
-CREATE POLICY "Admins can manage members"
-  ON organization_members FOR ALL
-  USING (organization_id IN (
+CREATE POLICY "Owners can update org"
+  ON organizations FOR UPDATE
+  USING (id IN (
     SELECT organization_id FROM organization_members
-    WHERE user_id = auth.uid() AND role IN ('owner', 'admin')
+    WHERE user_id = auth.uid() AND role = 'owner'
   ));
+
+CREATE POLICY "Members can read own memberships"
+  ON organization_members FOR SELECT USING (user_id = auth.uid());
+
+CREATE FUNCTION public.is_org_admin(target_id uuid)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.organization_members
+    WHERE organization_id = target_id AND user_id = auth.uid() AND role IN ('owner', 'admin')
+  );
+$$;
+
+CREATE POLICY "Admins can manage members"
+  ON public.organization_members FOR ALL USING (public.is_org_admin(organization_id));
 
 -- ============================================================
 -- TEMPLATES
@@ -253,17 +253,6 @@ CREATE POLICY "Org members can update signers"
     WHERE om.user_id = auth.uid() AND om.role IN ('owner', 'admin', 'member')
   ));
 
--- Public read for signing page — only allows access when a valid, non-expired token is provided
--- The application always queries with .eq('signing_token', token) so this policy gates on token presence
-CREATE POLICY "Public signers read by token"
-  ON signers FOR SELECT
-  USING (
-    -- Authenticated org members can always read their org's signers (covered by other policies)
-    -- Anonymous signing access: only if accessed via explicit token match in application query
-    -- We restrict the exposed columns indirectly; the admin client bypasses RLS for token lookups
-    auth.uid() IS NOT NULL OR token_expires_at > now()
-  );
-
 -- ============================================================
 -- SIGNING FIELDS
 -- ============================================================
@@ -291,11 +280,6 @@ CREATE POLICY "Org members can manage signing fields"
     INNER JOIN organization_members om ON om.organization_id = e.organization_id
     WHERE om.user_id = auth.uid()
   ));
-
--- Allow public read for signing page
-CREATE POLICY "Public signing fields read by envelope"
-  ON signing_fields FOR SELECT
-  USING (true);
 
 -- ============================================================
 -- AUDIT EVENTS
@@ -459,3 +443,22 @@ CREATE POLICY "Anyone can upload signatures"
 CREATE POLICY "Anyone can read signatures"
   ON storage.objects FOR SELECT
   USING (bucket_id = 'signatures');
+
+-- Create both rows atomically; callers cannot claim an existing organization.
+CREATE FUNCTION public.create_organization(p_name text, p_slug text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  created public.organizations%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL OR nullif(trim(p_name), '') IS NULL OR nullif(trim(p_slug), '') IS NULL THEN
+    RAISE EXCEPTION 'Invalid organization or user';
+  END IF;
+  INSERT INTO public.organizations (name, slug)
+  VALUES (p_name, p_slug) RETURNING * INTO created;
+  INSERT INTO public.organization_members (organization_id, user_id, role, joined_at)
+  VALUES (created.id, auth.uid(), 'owner', now());
+  RETURN created.id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.create_organization(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_organization(text, text) TO authenticated;

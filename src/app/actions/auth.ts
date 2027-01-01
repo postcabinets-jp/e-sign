@@ -73,28 +73,11 @@ export async function signUp(formData: FormData) {
     .slice(0, 50)
     + '-' + Math.random().toString(36).slice(2, 6)
 
-  const { data: org, error: orgError } = await supabase
-    .from('organizations')
-    .insert({ name: orgName, slug })
-    .select()
-    .single()
-
-  if (orgError) {
-    return { error: 'Organization creation failed' }
-  }
-
-  const { error: memberError } = await supabase
-    .from('organization_members')
-    .insert({
-      organization_id: org.id,
-      user_id: authData.user.id,
-      role: 'owner',
-      joined_at: new Date().toISOString(),
-    })
-
-  if (memberError) {
-    return { error: 'Member setup failed' }
-  }
+  const { error: orgError } = await supabase.rpc('create_organization', {
+    p_name: orgName,
+    p_slug: slug,
+  })
+  if (orgError) return { error: 'Organization creation failed' }
 
   revalidatePath('/', 'layout')
   redirect('/dashboard')
